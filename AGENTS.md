@@ -1,0 +1,7 @@
+# Maintaining drumbeats
+
+- Preserve the original interface, data and access rules. Database namespace: `/drumbeats` in `mismith`; Firebase project `firebase-mismith`.
+- Archive Hosting site: `mismith-drumbeats`. Deploy only Hosting with `npx -y firebase-tools@15.38.1 deploy --project firebase-mismith --config firebase.archive.json --only hosting`.
+- Run `node build-archive.cjs` to assemble the preserved assets without the obsolete Gulp toolchain.
+- Keep `robots.txt` and `X-Robots-Tag: noindex, nofollow` in the archive deployment.
+- Never commit private database exports or credentials. Do not change shared database rules or other applications.
