@@ -1,8 +1,7 @@
 angular.module('drumbeats', ['firebaseHelper'])
 	
 	.config(function ($firebaseHelperProvider) {
-		$firebaseHelperProvider.namespace('mismith');
-		$firebaseHelperProvider.root('drumbeats');
+		$firebaseHelperProvider.namespace('drumbeats');
 	})
 	.controller('AppCtrl', function($rootScope){
 		$rootScope.console = console;
@@ -15,8 +14,8 @@ angular.module('drumbeats', ['firebaseHelper'])
 		$scope.selectedBeat = 0;
 		$scope.beats.$loaded().then(function(){
 			// auto-show the first beat once loaded
-			$scope.beats.forEach(function (beat, beatId) {
-				if (!$scope.selectedBeat) {
+			angular.forEach($scope.beats, function (beat, beatId) {
+				if (beatId[0] !== '$' && !$scope.selectedBeat) {
 					$scope.selectedBeat = beatId;
 				}
 			});
@@ -188,19 +187,17 @@ angular.module('drumbeats', ['firebaseHelper'])
 			$scope.selectedBeat = 0;
 		};
 		$scope.delete = function(){
-			$scope.beats.$inst().$remove($scope.selectedBeat).then($scope.reset);
+			$scope.beats.$ref().child($scope.selectedBeat).remove().then($scope.reset).catch(archiveAuth.error);
 		};
 		$scope.save = function(){
-			if($scope.selectedBeat){
-				// update
-				$scope.beats.$inst().$update($scope.selectedBeat, $scope.beat);
-			}else{
-				// create
-				$scope.beats.$inst().$push($scope.beat).then(function(snapshot){
-					$scope.selectedBeat = snapshot.key();
-				});
-			}
-		};
+            return archiveAuth.ready.then(function () {
+                var beat = angular.copy($scope.beat);
+                Object.keys(beat).forEach(function(key){ if (key[0] === '$') delete beat[key]; });
+                if ($scope.selectedBeat) return $scope.beats.$ref().child($scope.selectedBeat).update(beat);
+                beat._owner = firebase.auth().currentUser.uid;
+                return $scope.beats.$ref().push(beat).then(function(ref){ $scope.$applyAsync(function(){ $scope.selectedBeat = ref.key; }); });
+            }).catch(archiveAuth.error);
+        };
 		
 	})
 	
